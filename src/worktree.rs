@@ -1,0 +1,104 @@
+use std::{fmt, path::PathBuf, process::Command};
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Worktree {
+    pub path: PathBuf,
+    branch: Option<String>,
+}
+
+impl fmt::Display for Worktree {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = self
+            .branch
+            .as_deref()
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                let directory = self
+                    .path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("unknown");
+                format!("{directory} (detached)")
+            });
+
+        write!(formatter, "{name}  [{}]", self.path.display())
+    }
+}
+
+pub fn list() -> Result<Vec<Worktree>, String> {
+    let output = Command::new("git")
+        .args(["worktree", "list", "--porcelain"])
+        .output()
+        .map_err(|error| format!("run git worktree list: {error}"))?;
+
+    if !output.status.success() {
+        let error = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+        return Err(if error.is_empty() {
+            "not in a Git repository".to_owned()
+        } else {
+            format!("list Git worktrees: {error}")
+        });
+    }
+
+    Ok(parse_porcelain(&String::from_utf8_lossy(&output.stdout)))
+}
+
+fn parse_porcelain(output: &str) -> Vec<Worktree> {
+    output.split("\n\n").filter_map(parse_entry).collect()
+}
+
+fn parse_entry(entry: &str) -> Option<Worktree> {
+    let mut path = None;
+    let mut branch = None;
+    let mut bare = false;
+
+    for line in entry.lines() {
+        if let Some(value) = line.strip_prefix("worktree ") {
+            path = Some(PathBuf::from(value));
+        } else if let Some(value) = line.strip_prefix("branch refs/heads/") {
+            branch = Some(value.to_owned());
+        } else if line == "bare" {
+            bare = true;
+        }
+    }
+
+    (!bare).then_some(Worktree {
+        path: path?,
+        branch,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Worktree, parse_porcelain};
+    use std::path::PathBuf;
+
+    #[test]
+    fn parses_branches_detached_worktrees_and_paths_with_spaces() {
+        let worktrees = parse_porcelain(
+            "worktree /repo\nHEAD abc\nbranch refs/heads/main\n\nworktree /repo/.worktrees/feature one\nHEAD def\nbranch refs/heads/feature/one\n\nworktree /repo/.worktrees/detached\nHEAD ghi\ndetached\n",
+        );
+
+        assert_eq!(worktrees.len(), 3);
+        assert_eq!(worktrees[0].path, PathBuf::from("/repo"));
+        assert_eq!(
+            worktrees[1].path,
+            PathBuf::from("/repo/.worktrees/feature one")
+        );
+        assert_eq!(
+            worktrees[1].to_string(),
+            "feature/one  [/repo/.worktrees/feature one]"
+        );
+        assert_eq!(
+            worktrees[2].to_string(),
+            "detached (detached)  [/repo/.worktrees/detached]"
+        );
+    }
+
+    #[test]
+    fn excludes_bare_entries() {
+        let worktrees = parse_porcelain("worktree /repo.git\nbare\n");
+
+        assert_eq!(worktrees, Vec::<Worktree>::new());
+    }
+}
