@@ -25,6 +25,18 @@ impl fmt::Display for Worktree {
     }
 }
 
+impl Worktree {
+    pub fn window_name(&self) -> String {
+        self.branch.clone().unwrap_or_else(|| {
+            self.path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("detached")
+                .to_owned()
+        })
+    }
+}
+
 pub fn list() -> Result<Vec<Worktree>, String> {
     let output = Command::new("git")
         .args(["worktree", "list", "--porcelain"])
@@ -100,5 +112,14 @@ mod tests {
         let worktrees = parse_porcelain("worktree /repo.git\nbare\n");
 
         assert_eq!(worktrees, Vec::<Worktree>::new());
+    }
+
+    #[test]
+    fn detached_worktree_uses_its_directory_as_the_window_name() {
+        let worktree = parse_porcelain("worktree /repo/.worktrees/review\nHEAD abc\ndetached\n")
+            .pop()
+            .expect("worktree should be parsed");
+
+        assert_eq!(worktree.window_name(), "review");
     }
 }
