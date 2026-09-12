@@ -47,15 +47,18 @@ is intentionally unrecoverable.
 
 ## Remote deployment setup
 
-`scripts/remote-setup.sh` preserves the SSH deployment setup from the legacy
-scripts. It creates a bare remote repository and a `post-receive` hook that
-checks out pushes to `main` or `master` into a deployment worktree.
+`githelpers remote-setup` creates a bare remote repository and configures a
+`post-receive` hook that checks out pushes to `main` or `master` into a
+deployment worktree. The setup process is implemented in Rust and uses `ssh` to
+configure the remote host.
 
 ```sh
-scripts/remote-setup.sh --dry-run
-scripts/remote-setup.sh
+githelpers remote-setup --dry-run
+githelpers remote-setup
 ```
 
 It reads `.env` by default, or a path passed with `--env-file`. Required values
 are `REMOTE_GIT_WORKTREE`, `REMOTE_GIT_REPO`, `SSH_USER`, `SSH_HOST`, and
-`SSH_PORT`. `SSH_PASSWORD` is optional and requires `sshpass`.
+`SSH_PORT`. `SSH_PASSWORD` is optional and requires `sshpass`. The command also
+requires `ssh`; the remote host requires Git and Bash for the installed
+`post-receive` hook at `scripts/post-receive`.

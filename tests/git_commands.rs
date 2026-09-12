@@ -155,3 +155,31 @@ fn mega_prune_runs_in_a_repository() {
 
     assert!(output.status.success(), "{output:?}");
 }
+
+#[test]
+fn remote_setup_dry_run_reports_rust_managed_ssh_operations() {
+    let directory = temporary_directory("remote-setup");
+    let environment_file = directory.join("deployment.env");
+    fs::write(
+        &environment_file,
+        "REMOTE_GIT_WORKTREE=/srv/site\nREMOTE_GIT_REPO=/srv/site.git\nSSH_USER=deploy\nSSH_HOST=example.com\nSSH_PORT=22\n",
+    )
+    .expect("environment file should be written");
+
+    let output = githelpers(
+        &directory,
+        &[
+            "remote-setup",
+            "--dry-run",
+            "--env-file",
+            environment_file.to_str().expect("UTF-8 path"),
+        ],
+    );
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "ssh deploy@example.com 'mkdir' '-p' '--' '/srv/site.git'\nssh deploy@example.com 'git' 'init' '--bare' '/srv/site.git'\nssh deploy@example.com 'git' '--git-dir=/srv/site.git' 'config' 'githelpers.worktree' '/srv/site'\nssh deploy@example.com cat > '/srv/site.git/hooks/post-receive'\nssh deploy@example.com 'chmod' '+x' '/srv/site.git/hooks/post-receive'\n"
+    );
+}

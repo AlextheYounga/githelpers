@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+read -r _old_revision new_revision reference
+
+case "$reference" in
+    refs/heads/main|refs/heads/master)
+        git_directory=$(git rev-parse --git-dir)
+        worktree=$(git --git-dir="$git_directory" config --get githelpers.worktree)
+        mkdir -p -- "$worktree"
+        git --work-tree="$worktree" --git-dir="$git_directory" checkout --force "$new_revision"
+        ;;
+esac

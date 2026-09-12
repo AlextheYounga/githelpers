@@ -5,6 +5,7 @@ use commands::{countlines, delete_merged, mega_prune, pull_all_branches, worktre
 
 use std::{
     io::{self, IsTerminal},
+    path::PathBuf,
     process::ExitCode,
 };
 
@@ -32,6 +33,15 @@ enum Commands {
     PullAllBranches,
     /// Expire reflogs and prune all unreachable objects immediately.
     MegaPrune,
+    /// Set up a remote bare repository and deployment worktree over SSH.
+    RemoteSetup {
+        /// Print the remote operations without connecting.
+        #[arg(long)]
+        dry_run: bool,
+        /// Read deployment settings from this environment file instead of .env.
+        #[arg(long, value_name = "PATH")]
+        env_file: Option<PathBuf>,
+    },
     /// Select a worktree and open it in a tmux window.
     Worktree,
 }
@@ -52,6 +62,9 @@ fn run(cli: Cli) -> Result<(), String> {
         Commands::DeleteMerged { delete } => delete_merged::run(delete),
         Commands::PullAllBranches => pull_all_branches::run(),
         Commands::MegaPrune => mega_prune::run(),
+        Commands::RemoteSetup { dry_run, env_file } => {
+            commands::remote_setup::run(dry_run, env_file)
+        }
         Commands::Worktree => select_worktree(),
     }
 }
