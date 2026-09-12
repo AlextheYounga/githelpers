@@ -1,5 +1,7 @@
 mod tmux;
-mod worktree;
+mod commands;
+
+use commands::worktree;
 
 use std::{
     io::{self, IsTerminal},
