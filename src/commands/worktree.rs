@@ -26,6 +26,10 @@ impl fmt::Display for Worktree {
 }
 
 impl Worktree {
+    pub fn has_branch(&self, branch: &str) -> bool {
+        self.branch.as_deref() == Some(branch)
+    }
+
     pub fn branch_name(&self) -> String {
         self.branch
             .clone()

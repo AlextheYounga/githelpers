@@ -36,7 +36,7 @@ githelpers delete-merged --delete
 githelpers file-created path/to/file
 githelpers pull-all-branches
 githelpers mega-prune
-githelpers plan
+githelpers plan [branch]
 ```
 
 `countlines` reports each author and the number of lines Git attributes to them
@@ -52,8 +52,9 @@ reflogs and prunes unreachable objects, so run it only when discarded Git data
 is intentionally unrecoverable.
 
 `plan` creates any missing planning documents for the current branch at
-`docs/plans/<branch>/`. It preserves existing documents and requires a branch;
-it does not create a branch or worktree.
+`docs/plans/<branch>/`. Pass an existing linked-worktree branch to create its
+documents instead. It preserves existing documents and does not create a branch
+or worktree.
 
 ## Remote deployment setup
 

@@ -41,8 +41,12 @@ enum Commands {
     PullAllBranches,
     /// Expire reflogs and prune all unreachable objects immediately.
     MegaPrune,
-    /// Create planning documents for the current branch.
-    Plan,
+    /// Create planning documents for the current or a requested worktree branch.
+    Plan {
+        /// Existing worktree branch whose planning documents to create.
+        #[arg(value_name = "BRANCH")]
+        branch: Option<String>,
+    },
     /// Set up a remote bare repository and deployment worktree over SSH.
     RemoteSetup {
         /// Print the remote operations without connecting.
@@ -73,7 +77,7 @@ fn run(cli: Cli) -> Result<(), String> {
         Commands::FileCreated { path } => file_created::run(&path),
         Commands::PullAllBranches => pull_all_branches::run(),
         Commands::MegaPrune => mega_prune::run(),
-        Commands::Plan => plan::run(),
+        Commands::Plan { branch } => plan::run(branch.as_deref()),
         Commands::RemoteSetup { dry_run, env_file } => {
             commands::remote_setup::run(dry_run, env_file)
         }

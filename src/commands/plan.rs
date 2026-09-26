@@ -4,13 +4,27 @@ use std::{
     process::Command,
 };
 
+use super::worktree;
+
 const IDEA_TEMPLATE: &str = include_str!("../../templates/planning/01-idea.md");
 const PLAN_TEMPLATE: &str = include_str!("../../templates/planning/02-plan.md");
 const TASKS_TEMPLATE: &str = include_str!("../../templates/planning/03-tasks.md");
 
-pub fn run() -> Result<(), String> {
-    let branch = current_branch()?;
-    let root = repository_root()?;
+pub fn run(requested_branch: Option<&str>) -> Result<(), String> {
+    let current_branch = current_branch()?;
+    let branch = requested_branch
+        .map(str::to_owned)
+        .or(current_branch.clone())
+        .ok_or("cannot create a plan from a detached HEAD")?;
+    let root = if current_branch.as_deref() == Some(&branch) {
+        repository_root()?
+    } else {
+        worktree::list()?
+            .into_iter()
+            .find(|worktree| worktree.has_branch(&branch))
+            .map(|worktree| worktree.path)
+            .ok_or_else(|| format!("no worktree found for branch `{branch}`"))?
+    };
     let directory = root.join("docs/plans").join(&branch);
 
     fs::create_dir_all(&directory).map_err(|error| format!("create plan directory: {error}"))?;
@@ -22,15 +36,12 @@ pub fn run() -> Result<(), String> {
     Ok(())
 }
 
-fn current_branch() -> Result<String, String> {
+fn current_branch() -> Result<Option<String>, String> {
     let branch = git_output(
         ["rev-parse", "--abbrev-ref", "HEAD"],
         "determine the current branch",
     )?;
-    if branch == "HEAD" {
-        return Err("cannot create a plan from a detached HEAD".to_owned());
-    }
-    Ok(branch)
+    Ok((branch != "HEAD").then_some(branch))
 }
 
 fn repository_root() -> Result<PathBuf, String> {

@@ -207,6 +207,47 @@ fn plan_creates_missing_documents_for_the_current_branch_without_overwriting_the
 }
 
 #[test]
+fn plan_creates_documents_in_a_requested_worktree() {
+    let directory = temporary_directory("plan-worktree");
+    let worktree = directory.join("linked-worktree");
+    initialize_repository(&directory);
+    commit_file(&directory, "README.md", "contents\n", "initial commit");
+    run_git(&directory, &["branch", "feat/planning"]);
+    run_git(
+        &directory,
+        &[
+            "worktree",
+            "add",
+            worktree.to_str().expect("UTF-8 path"),
+            "feat/planning",
+        ],
+    );
+
+    let output = githelpers(&directory, &["plan", "feat/planning"]);
+    let plans = worktree.join("docs/plans/feat/planning");
+
+    assert!(output.status.success(), "{output:?}");
+    assert!(plans.join("01-idea.md").is_file());
+    assert!(plans.join("02-plan.md").is_file());
+    assert!(plans.join("03-tasks.md").is_file());
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+}
+
+#[test]
+fn plan_rejects_a_branch_without_a_worktree() {
+    let directory = temporary_directory("plan-no-worktree");
+    initialize_repository(&directory);
+    commit_file(&directory, "README.md", "contents\n", "initial commit");
+    run_git(&directory, &["branch", "feat/unattached"]);
+
+    let output = githelpers(&directory, &["plan", "feat/unattached"]);
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("no worktree found"));
+}
+
+#[test]
 fn plan_rejects_a_detached_head() {
     let directory = temporary_directory("plan-detached");
     initialize_repository(&directory);
