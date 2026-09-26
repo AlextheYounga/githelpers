@@ -89,6 +89,32 @@ fn delete_merged_lists_candidates_before_deleting_them() {
 }
 
 #[test]
+fn file_created_reports_the_creation_commit_after_a_rename() {
+    let directory = temporary_directory("file-created");
+    initialize_repository(&directory);
+    commit_file(
+        &directory,
+        "original.txt",
+        "contents\n",
+        "add original file",
+    );
+    let creation_commit = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(&directory)
+        .output()
+        .expect("git should run");
+    run_git(&directory, &["mv", "original.txt", "renamed.txt"]);
+    run_git(&directory, &["commit", "-m", "rename file"]);
+
+    let output = githelpers(&directory, &["file-created", "renamed.txt"]);
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(output.status.success(), "{output:?}");
+    let creation_commit = String::from_utf8_lossy(&creation_commit.stdout);
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with(creation_commit.trim()));
+}
+
+#[test]
 fn pull_all_branches_creates_missing_origin_tracking_branches() {
     let directory = temporary_directory("pull-all-branches");
     let remote = directory.join("remote.git");

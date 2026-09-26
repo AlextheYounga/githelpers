@@ -33,6 +33,7 @@ with the selected worktree as its initial window, and attaches to it.
 githelpers countlines
 githelpers delete-merged
 githelpers delete-merged --delete
+githelpers file-created path/to/file
 githelpers pull-all-branches
 githelpers mega-prune
 githelpers plan
@@ -41,6 +42,9 @@ githelpers plan
 `countlines` reports each author and the number of lines Git attributes to them
 in `HEAD`. `delete-merged` lists merged local branches while always preserving
 `main` and `master`; pass `--delete` to remove the listed branches.
+
+`file-created` shows the commit hash and author date for the commit that added a
+file, following its rename history.
 
 `pull-all-branches` fetches all remotes, creates missing local branches that
 track `origin/*`, then runs `git pull --all`. `mega-prune` immediately expires

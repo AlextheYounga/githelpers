@@ -1,7 +1,9 @@
 mod commands;
 mod tmux;
 
-use commands::{countlines, delete_merged, mega_prune, plan, pull_all_branches, worktree};
+use commands::{
+    countlines, delete_merged, file_created, mega_prune, plan, pull_all_branches, worktree,
+};
 
 use std::{
     io::{self, IsTerminal},
@@ -28,6 +30,12 @@ enum Commands {
         /// Delete the listed branches.
         #[arg(long)]
         delete: bool,
+    },
+    /// Show the commit that created a file, following renames.
+    FileCreated {
+        /// File whose creation commit to show.
+        #[arg(value_name = "PATH")]
+        path: PathBuf,
     },
     /// Fetch all remotes, create local tracking branches for origin, and pull.
     PullAllBranches,
@@ -62,6 +70,7 @@ fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
         Commands::Countlines => countlines::run(),
         Commands::DeleteMerged { delete } => delete_merged::run(delete),
+        Commands::FileCreated { path } => file_created::run(&path),
         Commands::PullAllBranches => pull_all_branches::run(),
         Commands::MegaPrune => mega_prune::run(),
         Commands::Plan => plan::run(),
