@@ -19,7 +19,8 @@ The command presents the primary checkout and every linked worktree.
 
 When run inside tmux, selecting a worktree creates and selects a new window in
 the current session. The branch is used as the window name and the selected
-worktree is used as its working directory.
+worktree is used as its working directory. Before switching, the command prints
+the selected branch, worktree path, and planning-document path.
 
 When run outside tmux, the command always asks which existing session should
 receive the new window. The selector also offers `Create new session...`. If no

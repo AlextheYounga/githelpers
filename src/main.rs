@@ -85,5 +85,8 @@ fn select_worktree() -> Result<(), String> {
         .prompt()
         .map_err(|error| format!("worktree selection cancelled: {error}"))?;
 
+    println!("branch: {}", selected.branch_name());
+    println!("worktree: {}", selected.path.display());
+    println!("plans: {}", selected.plan_path().display());
     tmux::open_worktree(&selected)
 }
