@@ -34,6 +34,7 @@ githelpers delete-merged
 githelpers delete-merged --delete
 githelpers pull-all-branches
 githelpers mega-prune
+githelpers plan
 ```
 
 `countlines` reports each author and the number of lines Git attributes to them
@@ -44,6 +45,10 @@ in `HEAD`. `delete-merged` lists merged local branches while always preserving
 track `origin/*`, then runs `git pull --all`. `mega-prune` immediately expires
 reflogs and prunes unreachable objects, so run it only when discarded Git data
 is intentionally unrecoverable.
+
+`plan` creates any missing planning documents for the current branch at
+`docs/plans/<branch>/`. It preserves existing documents and requires a branch;
+it does not create a branch or worktree.
 
 ## Remote deployment setup
 

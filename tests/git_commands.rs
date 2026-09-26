@@ -157,6 +157,44 @@ fn mega_prune_runs_in_a_repository() {
 }
 
 #[test]
+fn plan_creates_missing_documents_for_the_current_branch_without_overwriting_them() {
+    let directory = temporary_directory("plan");
+    initialize_repository(&directory);
+    commit_file(&directory, "README.md", "contents\n", "initial commit");
+    run_git(&directory, &["checkout", "-b", "feat/planning"]);
+
+    let created = githelpers(&directory, &["plan"]);
+    let plans = directory.join("docs/plans/feat/planning");
+    let idea = plans.join("01-idea.md");
+    assert!(created.status.success(), "{created:?}");
+    assert!(idea.is_file());
+    assert!(plans.join("02-plan.md").is_file());
+    assert!(plans.join("03-tasks.md").is_file());
+
+    fs::write(&idea, "existing idea\n").expect("idea should be editable");
+    let repeated = githelpers(&directory, &["plan"]);
+    let idea_contents = fs::read_to_string(&idea).expect("idea should be readable");
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(repeated.status.success(), "{repeated:?}");
+    assert_eq!(idea_contents, "existing idea\n");
+}
+
+#[test]
+fn plan_rejects_a_detached_head() {
+    let directory = temporary_directory("plan-detached");
+    initialize_repository(&directory);
+    commit_file(&directory, "README.md", "contents\n", "initial commit");
+    run_git(&directory, &["checkout", "--detach"]);
+
+    let output = githelpers(&directory, &["plan"]);
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("detached HEAD"));
+}
+
+#[test]
 fn remote_setup_dry_run_reports_rust_managed_ssh_operations() {
     let directory = temporary_directory("remote-setup");
     let environment_file = directory.join("deployment.env");

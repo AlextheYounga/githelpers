@@ -1,7 +1,7 @@
 mod commands;
 mod tmux;
 
-use commands::{countlines, delete_merged, mega_prune, pull_all_branches, worktree};
+use commands::{countlines, delete_merged, mega_prune, plan, pull_all_branches, worktree};
 
 use std::{
     io::{self, IsTerminal},
@@ -33,6 +33,8 @@ enum Commands {
     PullAllBranches,
     /// Expire reflogs and prune all unreachable objects immediately.
     MegaPrune,
+    /// Create planning documents for the current branch.
+    Plan,
     /// Set up a remote bare repository and deployment worktree over SSH.
     RemoteSetup {
         /// Print the remote operations without connecting.
@@ -62,6 +64,7 @@ fn run(cli: Cli) -> Result<(), String> {
         Commands::DeleteMerged { delete } => delete_merged::run(delete),
         Commands::PullAllBranches => pull_all_branches::run(),
         Commands::MegaPrune => mega_prune::run(),
+        Commands::Plan => plan::run(),
         Commands::RemoteSetup { dry_run, env_file } => {
             commands::remote_setup::run(dry_run, env_file)
         }
