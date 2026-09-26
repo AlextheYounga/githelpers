@@ -2,7 +2,8 @@ mod commands;
 mod tmux;
 
 use commands::{
-    countlines, delete_merged, file_created, mega_prune, plan, pull_all_branches, worktree,
+    agentsmd, countlines, delete_merged, file_created, mega_prune, plan, pull_all_branches,
+    worktree,
 };
 
 use std::{
@@ -23,6 +24,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Interactively create AGENTS.md from a bundled template.
+    Agentsmd,
     /// Count lines last attributed to each author in HEAD.
     Countlines,
     /// List merged local branches, or delete them with --delete.
@@ -72,6 +75,7 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Commands::Agentsmd => agentsmd::run(),
         Commands::Countlines => countlines::run(),
         Commands::DeleteMerged { delete } => delete_merged::run(delete),
         Commands::FileCreated { path } => file_created::run(&path),

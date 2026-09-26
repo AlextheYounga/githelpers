@@ -1,3 +1,4 @@
+pub mod agentsmd;
 pub mod countlines;
 pub mod delete_merged;
 pub mod file_created;

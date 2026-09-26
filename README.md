@@ -56,6 +56,16 @@ is intentionally unrecoverable.
 documents instead. It preserves existing documents and does not create a branch
 or worktree.
 
+## Create AGENTS.md
+
+```sh
+githelpers agentsmd
+```
+
+The interactive selector uses the bundled `genericdev`, `ponytail`, and
+`wisedev` templates. It writes `AGENTS.md` in the current directory and refuses
+to overwrite an existing file.
+
 ## Remote deployment setup
 
 `githelpers remote-setup` creates a bare remote repository and configures a
