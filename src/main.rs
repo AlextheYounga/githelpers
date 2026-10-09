@@ -2,8 +2,8 @@ mod commands;
 mod tmux;
 
 use commands::{
-    agentsmd, countlines, delete_merged, file_created, mega_prune, plan, pull_all_branches,
-    worktree,
+    agentsmd, countlines, delete_merged, delete_worktrees, file_created, mega_prune, plan,
+    pull_all_branches, worktree,
 };
 
 use std::{
@@ -34,6 +34,8 @@ enum Commands {
         #[arg(long)]
         delete: bool,
     },
+    /// Remove all linked worktrees except the current checkout.
+    DeleteWorktrees,
     /// Show the commit that created a file, following renames.
     FileCreated {
         /// File whose creation commit to show.
@@ -78,6 +80,7 @@ fn run(cli: Cli) -> Result<(), String> {
         Commands::Agentsmd => agentsmd::run(),
         Commands::Countlines => countlines::run(),
         Commands::DeleteMerged { delete } => delete_merged::run(delete),
+        Commands::DeleteWorktrees => delete_worktrees::run(),
         Commands::FileCreated { path } => file_created::run(&path),
         Commands::PullAllBranches => pull_all_branches::run(),
         Commands::MegaPrune => mega_prune::run(),
