@@ -26,18 +26,10 @@ impl fmt::Display for Worktree {
 }
 
 impl Worktree {
-    pub fn has_branch(&self, branch: &str) -> bool {
-        self.branch.as_deref() == Some(branch)
-    }
-
     pub fn branch_name(&self) -> String {
         self.branch
             .clone()
             .unwrap_or_else(|| "detached HEAD".to_owned())
-    }
-
-    pub fn plan_path(&self) -> PathBuf {
-        self.path.join("docs/plans").join(self.branch_name())
     }
 
     pub fn window_name(&self) -> String {
@@ -138,7 +130,7 @@ mod tests {
     }
 
     #[test]
-    fn reports_the_branch_and_plan_path_for_a_worktree() {
+    fn reports_the_branch_for_a_worktree() {
         let worktree = parse_porcelain(
             "worktree /repo/.worktrees/feature\nHEAD abc\nbranch refs/heads/feat/example\n",
         )
@@ -146,9 +138,5 @@ mod tests {
         .expect("worktree should be parsed");
 
         assert_eq!(worktree.branch_name(), "feat/example");
-        assert_eq!(
-            worktree.plan_path(),
-            PathBuf::from("/repo/.worktrees/feature/docs/plans/feat/example")
-        );
     }
 }

@@ -2,8 +2,8 @@ mod commands;
 mod tmux;
 
 use commands::{
-    agentsmd, countlines, delete_merged, delete_worktrees, file_created, mega_prune, plan,
-    pull_all_branches, worktree,
+    countlines, delete_merged, delete_worktrees, file_created, loc, mega_prune, pull_all_branches,
+    worktree,
 };
 
 use std::{
@@ -24,8 +24,6 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Interactively create AGENTS.md from a bundled template.
-    Agentsmd,
     /// Count lines last attributed to each author in HEAD.
     Countlines,
     /// List merged local branches, or delete them with --delete.
@@ -42,25 +40,12 @@ enum Commands {
         #[arg(value_name = "PATH")]
         path: PathBuf,
     },
+    /// Count lines in tracked regular files.
+    Loc,
     /// Fetch all remotes, create local tracking branches for origin, and pull.
     PullAllBranches,
     /// Expire reflogs and prune all unreachable objects immediately.
     MegaPrune,
-    /// Create planning documents for the current or a requested worktree branch.
-    Plan {
-        /// Existing worktree branch whose planning documents to create.
-        #[arg(value_name = "BRANCH")]
-        branch: Option<String>,
-    },
-    /// Set up a remote bare repository and deployment worktree over SSH.
-    RemoteSetup {
-        /// Print the remote operations without connecting.
-        #[arg(long)]
-        dry_run: bool,
-        /// Read deployment settings from this environment file instead of .env.
-        #[arg(long, value_name = "PATH")]
-        env_file: Option<PathBuf>,
-    },
     /// Select a worktree and open it in a tmux window.
     Worktree,
 }
@@ -77,17 +62,13 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
-        Commands::Agentsmd => agentsmd::run(),
         Commands::Countlines => countlines::run(),
         Commands::DeleteMerged { delete } => delete_merged::run(delete),
         Commands::DeleteWorktrees => delete_worktrees::run(),
         Commands::FileCreated { path } => file_created::run(&path),
+        Commands::Loc => loc::run(),
         Commands::PullAllBranches => pull_all_branches::run(),
         Commands::MegaPrune => mega_prune::run(),
-        Commands::Plan { branch } => plan::run(branch.as_deref()),
-        Commands::RemoteSetup { dry_run, env_file } => {
-            commands::remote_setup::run(dry_run, env_file)
-        }
         Commands::Worktree => select_worktree(),
     }
 }
@@ -107,6 +88,5 @@ fn select_worktree() -> Result<(), String> {
 
     println!("branch: {}", selected.branch_name());
     println!("worktree: {}", selected.path.display());
-    println!("plans: {}", selected.plan_path().display());
     tmux::open_worktree(&selected)
 }
