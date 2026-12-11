@@ -48,14 +48,14 @@ fn commit_file(directory: &Path, path: &str, contents: &str, message: &str) {
 }
 
 #[test]
-fn countlines_reports_lines_attributed_to_each_author() {
-    let directory = temporary_directory("countlines");
+fn authors_report_lines_attributed_to_each_author() {
+    let directory = temporary_directory("authors");
     initialize_repository(&directory);
     commit_file(&directory, "first.txt", "one\ntwo\n", "add first file");
     run_git(&directory, &["config", "user.name", "Second Author"]);
     commit_file(&directory, "second.txt", "three\n", "add second file");
 
-    let output = githelpers(&directory, &["countlines"]);
+    let output = githelpers(&directory, &["authors"]);
     fs::remove_dir_all(directory).expect("temporary directory should be removed");
 
     assert!(output.status.success());
@@ -89,22 +89,22 @@ fn loc_prints_the_total_lines_in_tracked_files_only() {
 }
 
 #[test]
-fn delete_merged_lists_candidates_before_deleting_them() {
-    let directory = temporary_directory("delete-merged");
+fn merged_lists_candidates_and_merged_clean_deletes_them() {
+    let directory = temporary_directory("merged");
     initialize_repository(&directory);
     commit_file(&directory, "README.md", "contents\n", "initial commit");
     run_git(&directory, &["branch", "merged"]);
 
-    let listed = githelpers(&directory, &["delete-merged"]);
+    let listed = githelpers(&directory, &["merged"]);
     assert!(listed.status.success());
     assert_eq!(String::from_utf8_lossy(&listed.stdout), "merged\n");
-    assert!(String::from_utf8_lossy(&listed.stderr).contains("--delete"));
+    assert!(String::from_utf8_lossy(&listed.stderr).contains("merged clean"));
     run_git(
         &directory,
         &["show-ref", "--verify", "--quiet", "refs/heads/merged"],
     );
 
-    let deleted = githelpers(&directory, &["delete-merged", "--delete"]);
+    let deleted = githelpers(&directory, &["merged", "clean"]);
     fs::remove_dir_all(directory).expect("temporary directory should be removed");
 
     assert!(deleted.status.success());
@@ -138,8 +138,28 @@ fn file_created_reports_the_creation_commit_after_a_rename() {
 }
 
 #[test]
-fn pull_all_branches_creates_missing_origin_tracking_branches() {
-    let directory = temporary_directory("pull-all-branches");
+fn latest_shows_history_from_multiple_branches() {
+    let directory = temporary_directory("latest");
+    initialize_repository(&directory);
+    commit_file(&directory, "base.txt", "base\n", "base commit");
+    run_git(&directory, &["checkout", "-b", "feature"]);
+    commit_file(&directory, "feature.txt", "feature\n", "feature commit");
+    run_git(&directory, &["checkout", "main"]);
+    commit_file(&directory, "main.txt", "main\n", "main commit");
+
+    let output = githelpers(&directory, &["latest"]);
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(output.status.success(), "{output:?}");
+    let log = String::from_utf8_lossy(&output.stdout);
+    assert!(log.contains("base commit"));
+    assert!(log.contains("feature commit"));
+    assert!(log.contains("main commit"));
+}
+
+#[test]
+fn sync_creates_missing_origin_tracking_branches() {
+    let directory = temporary_directory("sync");
     let remote = directory.join("remote.git");
     let source = directory.join("source");
     let clone = directory.join("clone");
@@ -181,7 +201,7 @@ fn pull_all_branches_creates_missing_origin_tracking_branches() {
         ],
     );
 
-    let output = githelpers(&clone, &["pull-all-branches"]);
+    let output = githelpers(&clone, &["sync"]);
     let tracking_branch = Command::new("git")
         .args(["show-ref", "--verify", "--quiet", "refs/heads/feature"])
         .current_dir(&clone)
@@ -194,12 +214,12 @@ fn pull_all_branches_creates_missing_origin_tracking_branches() {
 }
 
 #[test]
-fn mega_prune_runs_in_a_repository() {
-    let directory = temporary_directory("mega-prune");
+fn prune_runs_in_a_repository() {
+    let directory = temporary_directory("prune");
     initialize_repository(&directory);
     commit_file(&directory, "README.md", "contents\n", "initial commit");
 
-    let output = githelpers(&directory, &["mega-prune"]);
+    let output = githelpers(&directory, &["prune"]);
     fs::remove_dir_all(directory).expect("temporary directory should be removed");
 
     assert!(output.status.success(), "{output:?}");

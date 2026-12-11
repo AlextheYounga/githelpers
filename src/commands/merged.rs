@@ -1,6 +1,6 @@
 use std::process::Command;
 
-pub fn run(delete: bool) -> Result<(), String> {
+pub fn run() -> Result<(), String> {
     let branches = merged_branches()?;
 
     if branches.is_empty() {
@@ -12,12 +12,21 @@ pub fn run(delete: bool) -> Result<(), String> {
         println!("{branch}");
     }
 
-    if delete {
-        for branch in branches {
-            run_git(["branch", "-d", &branch], "delete merged branch")?;
-        }
-    } else {
-        eprintln!("Run again with --delete to delete these branches.");
+    eprintln!("Run again with 'githelpers merged clean' to delete these branches.");
+    Ok(())
+}
+
+pub fn clean() -> Result<(), String> {
+    let branches = merged_branches()?;
+
+    if branches.is_empty() {
+        println!("No merged branches to delete.");
+        return Ok(());
+    }
+
+    for branch in branches {
+        println!("{branch}");
+        run_git(["branch", "-d", &branch], "delete merged branch")?;
     }
 
     Ok(())

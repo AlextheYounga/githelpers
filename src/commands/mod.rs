@@ -1,8 +1,9 @@
-pub mod countlines;
-pub mod delete_merged;
-pub mod delete_worktrees;
+pub mod authors;
+pub mod discard;
 pub mod file_created;
+pub mod latest;
 pub mod loc;
-pub mod mega_prune;
-pub mod pull_all_branches;
+pub mod merged;
+pub mod prune;
+pub mod sync;
 pub mod worktree;

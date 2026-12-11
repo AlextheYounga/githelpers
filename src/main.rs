@@ -1,10 +1,7 @@
 mod commands;
 mod tmux;
 
-use commands::{
-    countlines, delete_merged, delete_worktrees, file_created, loc, mega_prune, pull_all_branches,
-    worktree,
-};
+use commands::{authors, discard, file_created, latest, loc, merged, prune, sync, worktree};
 
 use std::{
     io::{self, IsTerminal},
@@ -16,38 +13,57 @@ use clap::{Parser, Subcommand};
 use inquire::Select;
 
 #[derive(Parser)]
-#[command(version, about = "Useful commands for Git repositories")]
+#[command(
+    version,
+    about = "Useful commands for Git repositories; run without a subcommand to select a worktree"
+)]
 struct Cli {
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
 }
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Count lines last attributed to each author in HEAD.
-    Countlines,
-    /// List merged local branches, or delete them with --delete.
-    DeleteMerged {
-        /// Delete the listed branches.
-        #[arg(long)]
-        delete: bool,
+    /// Select a worktree and open it in a tmux window.
+    Worktree {
+        #[command(subcommand)]
+        action: Option<WorktreeAction>,
     },
-    /// Remove all linked worktrees except the current checkout.
-    DeleteWorktrees,
+    /// List merged local branches.
+    Merged {
+        #[command(subcommand)]
+        action: Option<MergedAction>,
+    },
+    /// Fetch all remotes, create local tracking branches for origin, and pull.
+    Sync,
+    /// Show commits across all refs in date order.
+    Latest,
     /// Show the commit that created a file, following renames.
     FileCreated {
         /// File whose creation commit to show.
         #[arg(value_name = "PATH")]
         path: PathBuf,
     },
+    /// Count lines last attributed to each author in HEAD.
+    Authors,
     /// Count lines in tracked regular files.
     Loc,
-    /// Fetch all remotes, create local tracking branches for origin, and pull.
-    PullAllBranches,
+    /// Discard every change: restore tracked files and delete untracked ones.
+    Discard,
     /// Expire reflogs and prune all unreachable objects immediately.
-    MegaPrune,
-    /// Select a worktree and open it in a tmux window.
-    Worktree,
+    Prune,
+}
+
+#[derive(Subcommand)]
+enum WorktreeAction {
+    /// Remove all linked worktrees except the current checkout.
+    Clean,
+}
+
+#[derive(Subcommand)]
+enum MergedAction {
+    /// Delete the listed merged branches.
+    Clean,
 }
 
 fn main() -> ExitCode {
@@ -62,14 +78,21 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
-        Commands::Countlines => countlines::run(),
-        Commands::DeleteMerged { delete } => delete_merged::run(delete),
-        Commands::DeleteWorktrees => delete_worktrees::run(),
-        Commands::FileCreated { path } => file_created::run(&path),
-        Commands::Loc => loc::run(),
-        Commands::PullAllBranches => pull_all_branches::run(),
-        Commands::MegaPrune => mega_prune::run(),
-        Commands::Worktree => select_worktree(),
+        None | Some(Commands::Worktree { action: None }) => select_worktree(),
+        Some(Commands::Worktree {
+            action: Some(WorktreeAction::Clean),
+        }) => worktree::clean(),
+        Some(Commands::Merged { action: None }) => merged::run(),
+        Some(Commands::Merged {
+            action: Some(MergedAction::Clean),
+        }) => merged::clean(),
+        Some(Commands::Sync) => sync::run(),
+        Some(Commands::Latest) => latest::run(),
+        Some(Commands::FileCreated { path }) => file_created::run(&path),
+        Some(Commands::Authors) => authors::run(),
+        Some(Commands::Loc) => loc::run(),
+        Some(Commands::Discard) => discard::run(),
+        Some(Commands::Prune) => prune::run(),
     }
 }
 

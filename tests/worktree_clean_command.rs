@@ -29,8 +29,8 @@ fn run_git(directory: &Path, arguments: &[&str]) {
 }
 
 #[test]
-fn delete_worktrees_removes_linked_worktrees_but_preserves_current_checkout() {
-    let directory = temporary_directory("delete-worktrees");
+fn worktree_clean_removes_linked_worktrees_but_preserves_current_checkout() {
+    let directory = temporary_directory("worktree-clean");
     let linked = directory.join("linked");
     run_git(&directory, &["init", "-b", "main"]);
     run_git(&directory, &["config", "user.email", "test@example.com"]);
@@ -50,7 +50,7 @@ fn delete_worktrees_removes_linked_worktrees_but_preserves_current_checkout() {
     );
 
     let output = Command::new(env!("CARGO_BIN_EXE_githelpers"))
-        .args(["delete-worktrees"])
+        .args(["worktree", "clean"])
         .current_dir(&directory)
         .output()
         .expect("githelpers should run");
