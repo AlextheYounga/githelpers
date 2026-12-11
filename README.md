@@ -6,6 +6,7 @@
 
 - Git
 - tmux for `worktree`
+- Git Flow Next for `release`; Cargo, npm and/or uv as needed by the project
 
 ## Select a worktree
 
@@ -43,6 +44,7 @@ githelpers authors
 githelpers loc
 githelpers discard
 githelpers prune
+githelpers release 1.2.0
 ```
 
 `authors` reports each author and the number of lines Git attributes to them
@@ -75,3 +77,52 @@ their current working-tree contents. Untracked files are ignored.
 `origin/*`, then runs `git pull --all`. `prune` immediately expires reflogs and
 prunes unreachable objects, so run it only when discarded Git data is
 intentionally unrecoverable.
+
+## Release a workspace
+
+```sh
+githelpers release 1.2.0 \
+  --exclude crates/internal-tool/Cargo.toml \
+  --exclude services/example/package.json
+```
+
+`release` operates on the current Git repository, including when invoked from a
+subdirectory. It requires a clean working tree and a semantic version. It finds
+Git-tracked `Cargo.toml`, `package.json`, and `pyproject.toml` files throughout
+the repository, so tracked examples and fixtures with these names are included
+too. Exclude individual package manifest paths relative to the repository root;
+`--exclude` may be repeated. An excluded Cargo package that inherits
+`workspace.package.version` is rejected before starting the release rather
+than being changed indirectly. Cargo metadata must be usable with `--locked`,
+and `cargo set-version` must be installed.
+
+Cargo versions and internal Cargo dependencies are updated with `cargo
+set-version --workspace`. Node `version` fields and Python `[project]` or
+`[tool.poetry]` version fields are updated directly. Existing npm
+`package-lock.json` and `uv.lock` files are regenerated with npm and uv.
+The command does not infer changes to project-specific fields, generated files,
+or non-Cargo dependency version requirements.
+
+To handle those or unsupported lockfiles (including Yarn, pnpm and Poetry),
+provide an executable updater:
+
+```sh
+githelpers release 1.2.0 --update-command scripts/update-version
+```
+
+The updater runs from the repository root, receives the version as its sole
+argument, and runs after the built-in version updates but before lockfile
+regeneration. It is responsible for respecting any exclusions and for updating
+unsupported lockfiles and dynamic Python versions. Without an updater, such
+lockfiles and dynamic Python versions cause an error before release start.
+
+After preflight, the command starts a Git Flow release, commits all resulting
+changes as `build: bump version to VERSION`, and finishes the release with tag
+message `Release VERSION`. Finishing merges branches, creates a tag, and may
+delete the local release branch; the helper disables fetching, pushing, and
+remote release-branch deletion. If a step
+fails after starting, it leaves the release and any changes in place for
+inspection and recovery. The release must start from the same commit that was
+checked during preflight; otherwise it stops without applying version changes.
+Run the command without other processes changing the working tree: it stages
+all changes made during the release, including those from the updater.

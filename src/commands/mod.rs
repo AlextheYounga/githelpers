@@ -5,5 +5,6 @@ pub mod latest;
 pub mod loc;
 pub mod merged;
 pub mod prune;
+pub mod release;
 pub mod sync;
 pub mod worktree;

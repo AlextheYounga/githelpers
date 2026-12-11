@@ -1,7 +1,9 @@
 mod commands;
 mod tmux;
 
-use commands::{authors, discard, file_created, latest, loc, merged, prune, sync, worktree};
+use commands::{
+    authors, discard, file_created, latest, loc, merged, prune, release, sync, worktree,
+};
 
 use std::{
     io::{self, IsTerminal},
@@ -52,6 +54,17 @@ enum Commands {
     Discard,
     /// Expire reflogs and prune all unreachable objects immediately.
     Prune,
+    /// Update workspace versions and finish a Git Flow release.
+    Release {
+        /// Release version.
+        version: String,
+        /// Repository-relative manifest path to leave unchanged (repeatable).
+        #[arg(long, value_name = "PATH")]
+        exclude: Vec<PathBuf>,
+        /// Run an additional project-specific updater with the version as its argument.
+        #[arg(long, value_name = "PATH")]
+        update_command: Option<PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -93,6 +106,11 @@ fn run(cli: Cli) -> Result<(), String> {
         Some(Commands::Loc) => loc::run(),
         Some(Commands::Discard) => discard::run(),
         Some(Commands::Prune) => prune::run(),
+        Some(Commands::Release {
+            version,
+            exclude,
+            update_command,
+        }) => release::run(&version, &exclude, update_command.as_deref()),
     }
 }
 
