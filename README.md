@@ -16,7 +16,7 @@ Run this in any worktree of a Git repository:
 githelpers worktree
 ```
 
-Running `githelpers` without a subcommand does the same thing.
+Running `githelpers` without a subcommand displays help.
 
 The command presents the primary checkout and every linked worktree.
 

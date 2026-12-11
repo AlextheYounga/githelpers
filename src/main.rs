@@ -11,14 +11,11 @@ use std::{
     process::ExitCode,
 };
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use inquire::Select;
 
 #[derive(Parser)]
-#[command(
-    version,
-    about = "Useful commands for Git repositories; run without a subcommand to select a worktree"
-)]
+#[command(version, about = "Useful commands for Git repositories")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
@@ -80,6 +77,16 @@ enum MergedAction {
 }
 
 fn main() -> ExitCode {
+    if std::env::args_os().len() == 1 {
+        return match Cli::command().print_help() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("error: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+
     match run(Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

@@ -28,6 +28,25 @@ fn run_git(directory: &Path, arguments: &[&str]) {
 }
 
 #[test]
+fn no_arguments_show_the_same_help_as_the_help_flag() {
+    let directory = temporary_directory("help-outside-repository");
+    let run = |arguments: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_githelpers"))
+            .args(arguments)
+            .current_dir(&directory)
+            .output()
+            .expect("githelpers should run")
+    };
+    let default = run(&[]);
+    let help = run(&["--help"]);
+    fs::remove_dir_all(directory).expect("temporary directory should be removed");
+
+    assert!(default.status.success());
+    assert_eq!(default.stdout, help.stdout);
+    assert!(default.stderr.is_empty());
+}
+
+#[test]
 fn worktree_command_reports_when_outside_a_repository() {
     let directory = temporary_directory("outside-repository");
     let output = Command::new(env!("CARGO_BIN_EXE_githelpers"))
