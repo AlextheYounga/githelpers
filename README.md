@@ -44,6 +44,7 @@ githelpers authors
 githelpers loc
 githelpers discard
 githelpers prune
+githelpers bundle
 githelpers release 1.2.0
 ```
 
@@ -59,6 +60,11 @@ file, following its rename history.
 `latest` shows commits reachable from all local refs, including local
 and remote-tracking branches and tags, using Git's date ordering. It does not
 fetch updates from remotes.
+
+`bundle` runs `git fetch`, then creates `<repository-directory>.bundle` in the
+current directory containing all local refs, like `git bundle create <file>
+--all`. It stops if fetching fails, does not include uncommitted changes, and
+refuses to overwrite an existing file.
 
 `discard` previews repository-wide changes and asks for confirmation before
 restoring tracked files to `HEAD` and permanently deleting the listed

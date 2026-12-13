@@ -2,7 +2,7 @@ mod commands;
 mod tmux;
 
 use commands::{
-    authors, discard, file_created, latest, loc, merged, prune, release, sync, worktree,
+    authors, bundle, discard, file_created, latest, loc, merged, prune, release, sync, worktree,
 };
 
 use std::{
@@ -51,6 +51,8 @@ enum Commands {
     Discard,
     /// Expire reflogs and prune all unreachable objects immediately.
     Prune,
+    /// Bundle all Git refs into a file named after the repository.
+    Bundle,
     /// Update workspace versions and finish a Git Flow release.
     Release {
         /// Release version.
@@ -113,6 +115,7 @@ fn run(cli: Cli) -> Result<(), String> {
         Some(Commands::Loc) => loc::run(),
         Some(Commands::Discard) => discard::run(),
         Some(Commands::Prune) => prune::run(),
+        Some(Commands::Bundle) => bundle::run(),
         Some(Commands::Release {
             version,
             exclude,
