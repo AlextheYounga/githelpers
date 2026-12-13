@@ -46,6 +46,9 @@ Testing:
 - Fixtures and factories are encouraged when they clarify scenarios.
 - Test observable behavior rather than private implementation details.
 - Trivial declarations and delegation do not need dedicated tests.
+- Tests must not create Git commits, including in temporary repositories.
+- Keep tests focused on independently justified behavior and credible regressions;
+  avoid redundant tests and assertions that mirror the implementation.
 
 Never cut corners on trust-boundary validation, clarity, terminology, security, authorization, accessibility, data integrity, concurrency, or error handling that prevents data loss.
 

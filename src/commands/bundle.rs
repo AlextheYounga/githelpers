@@ -4,9 +4,10 @@ use std::{
     process::{Command, Stdio},
 };
 
-pub fn run() -> Result<(), String> {
+pub fn run(repository: &Path) -> Result<(), String> {
     let root = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
+        .current_dir(repository)
         .output()
         .map_err(|error| format!("find repository root: {error}"))?;
     if !root.status.success() {
@@ -27,6 +28,7 @@ pub fn run() -> Result<(), String> {
     let path = Path::new(&filename);
     let fetch = Command::new("git")
         .arg("fetch")
+        .current_dir(repository)
         .status()
         .map_err(|error| format!("run git fetch: {error}"))?;
     if !fetch.success() {
@@ -42,6 +44,7 @@ pub fn run() -> Result<(), String> {
 
     let result = Command::new("git")
         .args(["bundle", "create", "-", "--all"])
+        .current_dir(repository)
         .stdout(Stdio::from(file))
         .status();
     match result {

@@ -52,7 +52,11 @@ enum Commands {
     /// Expire reflogs and prune all unreachable objects immediately.
     Prune,
     /// Bundle all Git refs into a file named after the repository.
-    Bundle,
+    Bundle {
+        /// Repository directory (defaults to the current directory).
+        #[arg(value_name = "PATH", default_value = ".")]
+        path: PathBuf,
+    },
     /// Update workspace versions and finish a Git Flow release.
     Release {
         /// Release version.
@@ -115,7 +119,7 @@ fn run(cli: Cli) -> Result<(), String> {
         Some(Commands::Loc) => loc::run(),
         Some(Commands::Discard) => discard::run(),
         Some(Commands::Prune) => prune::run(),
-        Some(Commands::Bundle) => bundle::run(),
+        Some(Commands::Bundle { path }) => bundle::run(&path),
         Some(Commands::Release {
             version,
             exclude,

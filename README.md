@@ -44,7 +44,7 @@ githelpers authors
 githelpers loc
 githelpers discard
 githelpers prune
-githelpers bundle
+githelpers bundle [path/to/repository]
 githelpers release 1.2.0
 ```
 
@@ -64,7 +64,8 @@ fetch updates from remotes.
 `bundle` runs `git fetch`, then creates `<repository-directory>.bundle` in the
 current directory containing all local refs, like `git bundle create <file>
 --all`. It stops if fetching fails, does not include uncommitted changes, and
-refuses to overwrite an existing file.
+refuses to overwrite an existing file. Pass a repository path to bundle it from
+another directory; otherwise the current directory is used.
 
 `discard` previews repository-wide changes and asks for confirmation before
 restoring tracked files to `HEAD` and permanently deleting the listed
