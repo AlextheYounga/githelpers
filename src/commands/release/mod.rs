@@ -11,6 +11,7 @@ use std::{
 
 pub enum VersionSelection {
     Explicit(String),
+    Patch,
     Minor,
     Major,
 }

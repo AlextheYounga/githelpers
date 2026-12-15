@@ -50,6 +50,7 @@ githelpers discard
 githelpers prune
 githelpers bundle [path/to/repository]
 githelpers release 1.2.0
+githelpers release --patch
 githelpers release --minor
 githelpers release --major
 ```
@@ -109,10 +110,11 @@ too. Exclude individual package manifest paths relative to the repository root;
 than being changed indirectly. Cargo metadata must be usable with `--locked`,
 and `cargo set-version` must be installed.
 
-Instead of an explicit version, use `--minor` to increment the minor version and
-reset the patch, or `--major` to increment the major version and reset the minor
-and patch. These flags require all included, statically versioned supported
-packages to agree on one stable semantic version. Excluded manifests are ignored.
+Instead of an explicit version, use `--patch` to increment the patch version,
+`--minor` to increment the minor version and reset the patch, or `--major` to
+increment the major version and reset the minor and patch. These flags require
+all included, statically versioned supported packages to agree on one stable
+semantic version. Excluded manifests are ignored.
 Missing, conflicting, dynamic, prerelease, or build-metadata versions cannot be
 reliably inferred; specify an explicit version instead. Project-specific versions
 managed only by an updater cannot be checked.

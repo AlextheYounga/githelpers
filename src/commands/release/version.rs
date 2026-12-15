@@ -146,6 +146,12 @@ pub fn infer(
     let (mut version, _) = current
         .ok_or("cannot infer a version from the included manifests; specify a release version")?;
     match selection {
+        VersionSelection::Patch => {
+            version.patch = version
+                .patch
+                .checked_add(1)
+                .ok_or("patch version overflow")?;
+        }
         VersionSelection::Minor => {
             version.minor = version
                 .minor
@@ -193,6 +199,10 @@ mod tests {
         ];
         let excluded = HashSet::new();
         assert_eq!(
+            infer(&root, &files, &excluded, VersionSelection::Patch).unwrap(),
+            "1.2.4"
+        );
+        assert_eq!(
             infer(&root, &files, &excluded, VersionSelection::Minor).unwrap(),
             "1.3.0"
         );
@@ -214,6 +224,16 @@ mod tests {
         assert_eq!(
             infer(&root, &files, &excluded, VersionSelection::Minor).unwrap(),
             "1.3.0"
+        );
+        fs::write(
+            root.join("package.json"),
+            r#"{"version":"1.2.18446744073709551615"}"#,
+        )
+        .expect("package");
+        assert!(
+            infer(&root, &files, &excluded, VersionSelection::Patch)
+                .unwrap_err()
+                .contains("patch version overflow")
         );
         fs::write(root.join("package.json"), r#"{"version":"1.2.3-rc.1"}"#).expect("package");
         assert!(

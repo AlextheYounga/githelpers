@@ -59,9 +59,12 @@ enum Commands {
     },
     /// Update workspace versions and finish a Git Flow release.
     Release {
-        /// Explicit release version (unless --minor or --major is given).
-        #[arg(required_unless_present_any = ["minor", "major"], conflicts_with_all = ["minor", "major"])]
+        /// Explicit release version (unless a version bump flag is given).
+        #[arg(required_unless_present_any = ["patch", "minor", "major"], conflicts_with_all = ["patch", "minor", "major"])]
         version: Option<String>,
+        /// Increment the patch version.
+        #[arg(long, conflicts_with_all = ["minor", "major"])]
+        patch: bool,
         /// Increment the minor version and reset the patch version.
         #[arg(long, conflicts_with = "major")]
         minor: bool,
@@ -129,15 +132,19 @@ fn run(cli: Cli) -> Result<(), String> {
         Some(Commands::Bundle { path }) => bundle::run(&path),
         Some(Commands::Release {
             version,
+            patch,
             minor,
             major,
             exclude,
             update_command,
         }) => {
-            let selection = match (version, minor, major) {
-                (Some(version), false, false) => release::VersionSelection::Explicit(version),
-                (None, true, false) => release::VersionSelection::Minor,
-                (None, false, true) => release::VersionSelection::Major,
+            let selection = match (version, patch, minor, major) {
+                (Some(version), false, false, false) => {
+                    release::VersionSelection::Explicit(version)
+                }
+                (None, true, false, false) => release::VersionSelection::Patch,
+                (None, false, true, false) => release::VersionSelection::Minor,
+                (None, false, false, true) => release::VersionSelection::Major,
                 _ => return Err("choose exactly one release version or version flag".into()),
             };
             release::run(selection, &exclude, update_command.as_deref())
