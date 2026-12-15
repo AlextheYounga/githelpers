@@ -18,6 +18,7 @@ pub struct Plan {
     cargo: Vec<cargo::Workspace>,
     edits: Vec<Edit>,
     npm_locks: Vec<PathBuf>,
+    pnpm_locks: Vec<PathBuf>,
     uv_locks: Vec<PathBuf>,
 }
 
@@ -33,7 +34,12 @@ impl Plan {
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
             if matches!(
                 name,
-                "Cargo.toml" | "package.json" | "pyproject.toml" | "package-lock.json" | "uv.lock"
+                "Cargo.toml"
+                    | "package.json"
+                    | "pyproject.toml"
+                    | "package-lock.json"
+                    | "pnpm-lock.yaml"
+                    | "uv.lock"
             ) && fs::symlink_metadata(root.join(path))
                 .map_err(|e| format!("{}: {e}", path.display()))?
                 .file_type()
@@ -46,6 +52,7 @@ impl Plan {
         let cargo = cargo::prepare(root, files, excluded, version, &mut recognized)?;
         let mut edits = Vec::new();
         let mut npm_locks = Vec::new();
+        let mut pnpm_locks = Vec::new();
         let mut uv_locks = Vec::new();
         for path in files {
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -143,9 +150,11 @@ impl Plan {
                 "package-lock.json" => {
                     npm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
                 }
+                "pnpm-lock.yaml" => {
+                    pnpm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
+                }
                 "uv.lock" => uv_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf()),
                 "yarn.lock"
-                | "pnpm-lock.yaml"
                 | "poetry.lock"
                 | "Pipfile.lock"
                 | "pdm.lock"
@@ -180,6 +189,9 @@ impl Plan {
         if !npm_locks.is_empty() {
             super::output(root, "npm", ["--version"])?;
         }
+        if !pnpm_locks.is_empty() {
+            super::output(root, "pnpm", ["--version"])?;
+        }
         if !uv_locks.is_empty() {
             super::output(root, "uv", ["--version"])?;
         }
@@ -187,6 +199,7 @@ impl Plan {
             cargo,
             edits,
             npm_locks,
+            pnpm_locks,
             uv_locks,
         })
     }
@@ -216,6 +229,13 @@ impl Plan {
                 ],
             )?;
         }
+        for directory in &self.pnpm_locks {
+            command(
+                &root.join(directory),
+                "pnpm",
+                ["install", "--lockfile-only", "--ignore-scripts"],
+            )?;
+        }
         for directory in &self.uv_locks {
             command(&root.join(directory), "uv", ["lock"])?;
         }
@@ -233,4 +253,48 @@ fn replace_version(item: &mut toml_edit::Item, version: &str) {
 
 fn read(root: &Path, path: &Path) -> Result<String, String> {
     fs::read_to_string(root.join(path)).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn pnpm_release_updates_package_version_and_regenerates_lockfile() {
+        if super::super::output(Path::new("."), "pnpm", ["--version"]).is_err() {
+            eprintln!("skipping pnpm test: pnpm is unavailable");
+            return;
+        }
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system time")
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("githelpers-pnpm-{unique}"));
+        fs::create_dir_all(root.join("dependency")).expect("create fixture");
+        fs::write(
+            root.join("package.json"),
+            r#"{"name":"example","version":"0.1.4","dependencies":{"dependency":"file:dependency"}}"#,
+        )
+        .expect("write package");
+        fs::write(
+            root.join("dependency/package.json"),
+            r#"{"name":"dependency","version":"1.0.0"}"#,
+        )
+        .expect("write dependency");
+        fs::write(root.join("pnpm-lock.yaml"), "lockfileVersion: '9.0'\n").expect("write lockfile");
+
+        let files = vec!["package.json".into(), "pnpm-lock.yaml".into()];
+        let plan = Plan::prepare(&root, &files, &HashSet::new(), "0.1.5", false)
+            .expect("pnpm lockfile should be supported");
+        plan.apply_versions(&root, "0.1.5").expect("update version");
+        plan.update_locks(&root).expect("regenerate lockfile");
+
+        let package: Value =
+            serde_json::from_str(&fs::read_to_string(root.join("package.json")).unwrap()).unwrap();
+        assert_eq!(package["version"], "0.1.5");
+        let lock = fs::read_to_string(root.join("pnpm-lock.yaml")).expect("read lockfile");
+        assert!(lock.contains("file:dependency"), "{lock}");
+        fs::remove_dir_all(root).expect("remove fixture");
+    }
 }

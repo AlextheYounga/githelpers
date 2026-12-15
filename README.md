@@ -2,11 +2,15 @@
 
 `githelpers` provides useful commands for Git repositories.
 
+These helpers are highly opinionated and built around my personal workflow, so
+you probably shouldn't use this repository as-is. Feel free to explore it for
+ideas and inspiration for your own Git helpers.
+
 ## Requirements
 
 - Git
 - tmux for `worktree`
-- Git Flow Next for `release`; Cargo, npm and/or uv as needed by the project
+- Git Flow Next for `release`; Cargo, npm, pnpm and/or uv as needed by the project
 
 ## Select a worktree
 
@@ -105,12 +109,13 @@ and `cargo set-version` must be installed.
 
 Cargo versions and internal Cargo dependencies are updated with `cargo
 set-version --workspace`. Node `version` fields and Python `[project]` or
-`[tool.poetry]` version fields are updated directly. Existing npm
-`package-lock.json` and `uv.lock` files are regenerated with npm and uv.
+`[tool.poetry]` version fields are updated directly. Existing
+`package-lock.json`, `pnpm-lock.yaml`, and `uv.lock` files are regenerated
+with npm, pnpm, and uv respectively; those tools must be installed.
 The command does not infer changes to project-specific fields, generated files,
 or non-Cargo dependency version requirements.
 
-To handle those or unsupported lockfiles (including Yarn, pnpm and Poetry),
+To handle those or unsupported lockfiles (including Yarn and Poetry),
 provide an executable updater:
 
 ```sh
