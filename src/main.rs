@@ -59,8 +59,15 @@ enum Commands {
     },
     /// Update workspace versions and finish a Git Flow release.
     Release {
-        /// Release version.
-        version: String,
+        /// Explicit release version (unless --minor or --major is given).
+        #[arg(required_unless_present_any = ["minor", "major"], conflicts_with_all = ["minor", "major"])]
+        version: Option<String>,
+        /// Increment the minor version and reset the patch version.
+        #[arg(long, conflicts_with = "major")]
+        minor: bool,
+        /// Increment the major version and reset the minor and patch versions.
+        #[arg(long)]
+        major: bool,
         /// Repository-relative manifest path to leave unchanged (repeatable).
         #[arg(long, value_name = "PATH")]
         exclude: Vec<PathBuf>,
@@ -122,9 +129,19 @@ fn run(cli: Cli) -> Result<(), String> {
         Some(Commands::Bundle { path }) => bundle::run(&path),
         Some(Commands::Release {
             version,
+            minor,
+            major,
             exclude,
             update_command,
-        }) => release::run(&version, &exclude, update_command.as_deref()),
+        }) => {
+            let selection = match (version, minor, major) {
+                (Some(version), false, false) => release::VersionSelection::Explicit(version),
+                (None, true, false) => release::VersionSelection::Minor,
+                (None, false, true) => release::VersionSelection::Major,
+                _ => return Err("choose exactly one release version or version flag".into()),
+            };
+            release::run(selection, &exclude, update_command.as_deref())
+        }
     }
 }
 

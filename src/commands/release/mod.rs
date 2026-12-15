@@ -1,5 +1,6 @@
 mod cargo;
 mod manifests;
+mod version;
 
 use std::{
     collections::HashSet,
@@ -8,8 +9,20 @@ use std::{
     process::Command,
 };
 
-pub fn run(version: &str, exclusions: &[PathBuf], updater: Option<&Path>) -> Result<(), String> {
-    semver::Version::parse(version).map_err(|e| format!("invalid release version: {e}"))?;
+pub enum VersionSelection {
+    Explicit(String),
+    Minor,
+    Major,
+}
+
+pub fn run(
+    selection: VersionSelection,
+    exclusions: &[PathBuf],
+    updater: Option<&Path>,
+) -> Result<(), String> {
+    if let VersionSelection::Explicit(version) = &selection {
+        semver::Version::parse(version).map_err(|e| format!("invalid release version: {e}"))?;
+    }
     let root = output(Path::new("."), "git", ["rev-parse", "--show-toplevel"])?
         .strip_suffix('\n')
         .ok_or("git did not return a repository root")?
@@ -50,6 +63,11 @@ pub fn run(version: &str, exclusions: &[PathBuf], updater: Option<&Path>) -> Res
             Ok(path.clone())
         })
         .collect::<Result<HashSet<_>, _>>()?;
+    let version = match selection {
+        VersionSelection::Explicit(version) => version,
+        selection => version::infer(root, &files, &excluded, selection)?,
+    };
+    let version = version.as_str();
     let finish_help = output(root, "git", ["flow", "release", "finish", "--help"])?;
     if !finish_help.contains("--no-push")
         || !finish_help.contains("--no-pushtag")
