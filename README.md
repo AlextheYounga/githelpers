@@ -43,6 +43,7 @@ githelpers merged
 githelpers merged clean
 githelpers sync
 githelpers latest
+githelpers branch lifespan [base]
 githelpers file-created path/to/file
 githelpers authors
 githelpers loc
@@ -67,6 +68,14 @@ file, following its rename history.
 `latest` shows commits reachable from all local refs, including local
 and remote-tracking branches and tags, using Git's date ordering. It does not
 fetch updates from remotes.
+
+`branch lifespan` compares every local branch with the checked-out commit
+(`HEAD`), or with an optional base branch or commit. It shows their common
+commits and how many commits each branch is ahead of and behind the base.
+Unrelated histories are marked; multiple best common ancestors are all shown.
+Git does not record which branch was originally used to create another, so
+common commits are not necessarily the original branch points. Remote-tracking
+branches are not included and no fetch is performed.
 
 `bundle` runs `git fetch`, then creates `<repository-directory>.bundle` in the
 current directory containing all local refs, like `git bundle create <file>

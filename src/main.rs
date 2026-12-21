@@ -23,6 +23,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Inspect relationships between local branches.
+    Branch {
+        #[command(subcommand)]
+        action: BranchAction,
+    },
     /// Select a worktree and open it in a tmux window.
     Worktree {
         #[command(subcommand)]
@@ -81,6 +86,16 @@ enum Commands {
 }
 
 #[derive(Subcommand)]
+enum BranchAction {
+    /// Show where local branches share history with a base branch.
+    Lifespan {
+        /// Branch or commit to compare against (defaults to HEAD).
+        #[arg(value_name = "BASE", default_value = "HEAD")]
+        base: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum WorktreeAction {
     /// Remove all linked worktrees except the current checkout.
     Clean,
@@ -114,6 +129,9 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
+        Some(Commands::Branch {
+            action: BranchAction::Lifespan { base },
+        }) => commands::branch::lifespan(&base),
         None | Some(Commands::Worktree { action: None }) => select_worktree(),
         Some(Commands::Worktree {
             action: Some(WorktreeAction::Clean),

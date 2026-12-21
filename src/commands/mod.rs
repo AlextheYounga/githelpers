@@ -1,4 +1,5 @@
 pub mod authors;
+pub mod branch;
 pub mod bundle;
 pub mod discard;
 pub mod file_created;
