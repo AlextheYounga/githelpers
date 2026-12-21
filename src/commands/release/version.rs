@@ -17,6 +17,7 @@ pub fn infer(
     selection: VersionSelection,
 ) -> Result<String, String> {
     let mut current: Option<(Version, &Path)> = None;
+    let mut unavailable: Option<(&Path, &str)> = None;
     for path in files.iter().filter(|path| !excluded.contains(*path)) {
         let name = path
             .file_name()
@@ -91,10 +92,8 @@ pub fn infer(
                     .and_then(|v| v.as_array())
                     .is_some_and(|v| v.iter().any(|v| v.as_str() == Some("version")))
                 {
-                    return Err(format!(
-                        "{}: cannot infer a dynamic version; specify a release version",
-                        path.display()
-                    ));
+                    unavailable = Some((path, "dynamic version"));
+                    continue;
                 }
                 let project_version = project.and_then(|p| p.get("version"));
                 let poetry_version = doc
@@ -105,10 +104,8 @@ pub fn infer(
                     && project_version.is_none()
                     && poetry_version.is_none()
                 {
-                    return Err(format!(
-                        "{}: no static version; specify a release version",
-                        path.display()
-                    ));
+                    unavailable = Some((path, "no static version"));
+                    continue;
                 }
                 for item in [project_version, poetry_version].into_iter().flatten() {
                     versions.push(
@@ -143,8 +140,23 @@ pub fn infer(
             }
         }
     }
-    let (mut version, _) = current
-        .ok_or("cannot infer a version from the included manifests; specify a release version")?;
+    if let (Some(_), Some((path, reason))) = (&current, unavailable) {
+        return Err(format!(
+            "{}: {reason} cannot be checked against other manifests; specify a release version",
+            path.display()
+        ));
+    }
+    let mut version = match current {
+        Some((version, _)) => version,
+        None => {
+            let context = unavailable
+                .map(|(path, reason)| format!("{}: {reason}; ", path.display()))
+                .unwrap_or_default();
+            super::history::current_version(root)
+                .map_err(|error| format!("{context}cannot infer a version from Git history: {error}"))?
+                .ok_or_else(|| format!("{context}cannot infer a version from manifests or Git history; specify a release version"))?
+        }
+    };
     match selection {
         VersionSelection::Patch => {
             version.patch = version

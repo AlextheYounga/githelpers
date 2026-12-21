@@ -1,4 +1,5 @@
 mod cargo;
+mod history;
 mod manifests;
 mod version;
 

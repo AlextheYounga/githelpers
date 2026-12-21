@@ -123,10 +123,17 @@ Instead of an explicit version, use `--patch` to increment the patch version,
 `--minor` to increment the minor version and reset the patch, or `--major` to
 increment the major version and reset the minor and patch. These flags require
 all included, statically versioned supported packages to agree on one stable
-semantic version. Excluded manifests are ignored.
-Missing, conflicting, dynamic, prerelease, or build-metadata versions cannot be
-reliably inferred; specify an explicit version instead. Project-specific versions
-managed only by an updater cannot be checked.
+semantic version. Excluded manifests are ignored. If no included manifest provides
+a version, the command searches commits reachable from HEAD in Git log order,
+using stable semantic-version tags (with an optional `v` prefix) or exact
+`build: bump version to VERSION` and `Release VERSION` commit subjects. A tag
+takes precedence over the subject on the same commit; if several stable tags
+point there, the highest version wins. Tags on unrelated branches are ignored.
+If no release marker is found, specify an explicit version instead.
+Conflicting, invalid, prerelease, or build-metadata manifest versions are still
+rejected, as are dynamic or missing Python versions alongside static versions
+that cannot be checked against them. Project-specific versions managed only by
+an updater cannot be checked against other manifests or history.
 
 Cargo versions and internal Cargo dependencies are updated with `cargo
 set-version --workspace`. Node `version` fields and Python `[project]` or
