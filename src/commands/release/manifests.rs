@@ -19,6 +19,7 @@ pub struct Plan {
     edits: Vec<Edit>,
     npm_locks: Vec<PathBuf>,
     pnpm_locks: Vec<PathBuf>,
+    yarn_locks: Vec<PathBuf>,
     uv_locks: Vec<PathBuf>,
 }
 
@@ -39,6 +40,7 @@ impl Plan {
                     | "pyproject.toml"
                     | "package-lock.json"
                     | "pnpm-lock.yaml"
+                    | "yarn.lock"
                     | "uv.lock"
             ) && fs::symlink_metadata(root.join(path))
                 .map_err(|e| format!("{}: {e}", path.display()))?
@@ -53,6 +55,7 @@ impl Plan {
         let mut edits = Vec::new();
         let mut npm_locks = Vec::new();
         let mut pnpm_locks = Vec::new();
+        let mut yarn_locks = Vec::new();
         let mut uv_locks = Vec::new();
         for path in files {
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -153,9 +156,51 @@ impl Plan {
                 "pnpm-lock.yaml" => {
                     pnpm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
                 }
+                "yarn.lock" => {
+                    let directory = path.parent().unwrap_or(Path::new(""));
+                    let contents = read(root, path)?;
+                    let is_modern = contents.lines().any(|line| line == "__metadata:");
+                    if is_modern {
+                        if !has_updater {
+                            return Err(format!(
+                                "{}: modern Yarn lockfiles require --update-command",
+                                path.display()
+                            ));
+                        }
+                        continue;
+                    }
+                    let package_path = directory.join("package.json");
+                    if root.join(&package_path).is_file() {
+                        let package: Value = serde_json::from_str(&read(root, &package_path)?)
+                            .map_err(|error| format!("{}: {error}", package_path.display()))?;
+                        if package.get("workspaces").is_some() {
+                            if !has_updater {
+                                return Err(format!(
+                                    "{}: Yarn Classic workspaces require --update-command to avoid modifying workspace installations",
+                                    path.display()
+                                ));
+                            }
+                            continue;
+                        }
+                    }
+                    let yarn = match super::output(&root.join(directory), "yarn", ["--version"]) {
+                        Ok(version) => version,
+                        Err(_) if has_updater => continue,
+                        Err(error) => return Err(error),
+                    };
+                    if !yarn.trim().starts_with("1.") {
+                        if !has_updater {
+                            return Err(format!(
+                                "{}: Yarn Classic is required; use --update-command for other Yarn versions",
+                                path.display()
+                            ));
+                        }
+                        continue;
+                    }
+                    yarn_locks.push(directory.to_path_buf());
+                }
                 "uv.lock" => uv_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf()),
-                "yarn.lock"
-                | "poetry.lock"
+                "poetry.lock"
                 | "Pipfile.lock"
                 | "pdm.lock"
                 | "bun.lock"
@@ -200,6 +245,7 @@ impl Plan {
             edits,
             npm_locks,
             pnpm_locks,
+            yarn_locks,
             uv_locks,
         })
     }
@@ -234,6 +280,22 @@ impl Plan {
                 &root.join(directory),
                 "pnpm",
                 ["install", "--lockfile-only", "--ignore-scripts"],
+            )?;
+        }
+        for directory in &self.yarn_locks {
+            let modules = tempfile::tempdir().map_err(|error| {
+                format!("cannot create temporary Yarn modules directory: {error}")
+            })?;
+            command(
+                &root.join(directory),
+                "yarn",
+                [
+                    std::ffi::OsStr::new("install"),
+                    std::ffi::OsStr::new("--ignore-scripts"),
+                    std::ffi::OsStr::new("--non-interactive"),
+                    std::ffi::OsStr::new("--modules-folder"),
+                    modules.path().as_os_str(),
+                ],
             )?;
         }
         for directory in &self.uv_locks {

@@ -10,7 +10,7 @@ ideas and inspiration for your own Git helpers.
 
 - Git
 - tmux for `worktree`
-- Git Flow Next for `release`; Cargo, npm, pnpm and/or uv as needed by the project
+- Git Flow Next for `release`; Cargo, npm, pnpm, Yarn Classic and/or uv as needed by the project
 
 ## Select a worktree
 
@@ -138,12 +138,17 @@ an updater cannot be checked against other manifests or history.
 Cargo versions and internal Cargo dependencies are updated with `cargo
 set-version --workspace`. Node `version` fields and Python `[project]` or
 `[tool.poetry]` version fields are updated directly. Existing
-`package-lock.json`, `pnpm-lock.yaml`, and `uv.lock` files are regenerated
-with npm, pnpm, and uv respectively; those tools must be installed.
+`package-lock.json`, `pnpm-lock.yaml`, Yarn Classic `yarn.lock`, and `uv.lock`
+files are regenerated with npm, pnpm, Yarn 1, and uv respectively; those tools
+must be installed. Yarn Classic installs dependencies into a temporary modules
+directory with lifecycle scripts disabled; its cache and any other configured
+Yarn artifacts may still be updated. Yarn Classic workspaces require an updater
+because Yarn may modify workspace `node_modules` even with a temporary modules
+directory.
 The command does not infer changes to project-specific fields, generated files,
 or non-Cargo dependency version requirements.
 
-To handle those or unsupported lockfiles (including Yarn and Poetry),
+To handle those or unsupported lockfiles (including modern Yarn and Poetry),
 provide an executable updater:
 
 ```sh
