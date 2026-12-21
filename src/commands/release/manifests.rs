@@ -150,69 +150,6 @@ impl Plan {
                         }
                     }
                 }
-                "package-lock.json" => {
-                    npm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
-                }
-                "pnpm-lock.yaml" => {
-                    pnpm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
-                }
-                "yarn.lock" => {
-                    let directory = path.parent().unwrap_or(Path::new(""));
-                    let contents = read(root, path)?;
-                    let is_modern = contents.lines().any(|line| line == "__metadata:");
-                    if is_modern {
-                        if !has_updater {
-                            return Err(format!(
-                                "{}: modern Yarn lockfiles require --update-command",
-                                path.display()
-                            ));
-                        }
-                        continue;
-                    }
-                    let package_path = directory.join("package.json");
-                    if root.join(&package_path).is_file() {
-                        let package: Value = serde_json::from_str(&read(root, &package_path)?)
-                            .map_err(|error| format!("{}: {error}", package_path.display()))?;
-                        if package.get("workspaces").is_some() {
-                            if !has_updater {
-                                return Err(format!(
-                                    "{}: Yarn Classic workspaces require --update-command to avoid modifying workspace installations",
-                                    path.display()
-                                ));
-                            }
-                            continue;
-                        }
-                    }
-                    let yarn = match super::output(&root.join(directory), "yarn", ["--version"]) {
-                        Ok(version) => version,
-                        Err(_) if has_updater => continue,
-                        Err(error) => return Err(error),
-                    };
-                    if !yarn.trim().starts_with("1.") {
-                        if !has_updater {
-                            return Err(format!(
-                                "{}: Yarn Classic is required; use --update-command for other Yarn versions",
-                                path.display()
-                            ));
-                        }
-                        continue;
-                    }
-                    yarn_locks.push(directory.to_path_buf());
-                }
-                "uv.lock" => uv_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf()),
-                "poetry.lock"
-                | "Pipfile.lock"
-                | "pdm.lock"
-                | "bun.lock"
-                | "bun.lockb"
-                | "npm-shrinkwrap.json"
-                    if !has_updater =>
-                {
-                    return Err(format!(
-                        "unsupported lockfile {}; provide --update-command to update it",
-                        path.display()
-                    ));
-                }
                 _ => {}
             }
         }
@@ -224,12 +161,85 @@ impl Plan {
                 ));
             }
         }
-        if recognized.is_empty() && !has_updater {
-            return Err("no supported package manifests found".into());
-        }
         if !recognized.is_empty() && recognized.iter().all(|p| excluded.contains(p)) && !has_updater
         {
             return Err("all supported package manifests are excluded".into());
+        }
+        // An unchanged project can be released by tag without touching any
+        // lockfiles or requiring their package managers.
+        if !edits.is_empty() || !cargo.is_empty() || has_updater {
+            for path in files {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                match name {
+                    "package-lock.json" => {
+                        npm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
+                    }
+                    "pnpm-lock.yaml" => {
+                        pnpm_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
+                    }
+                    "yarn.lock" => {
+                        let directory = path.parent().unwrap_or(Path::new(""));
+                        let contents = read(root, path)?;
+                        let is_modern = contents.lines().any(|line| line == "__metadata:");
+                        if is_modern {
+                            if !has_updater {
+                                return Err(format!(
+                                    "{}: modern Yarn lockfiles require --update-command",
+                                    path.display()
+                                ));
+                            }
+                            continue;
+                        }
+                        let package_path = directory.join("package.json");
+                        if root.join(&package_path).is_file() {
+                            let package: Value = serde_json::from_str(&read(root, &package_path)?)
+                                .map_err(|error| format!("{}: {error}", package_path.display()))?;
+                            if package.get("workspaces").is_some() {
+                                if !has_updater {
+                                    return Err(format!(
+                                        "{}: Yarn Classic workspaces require --update-command to avoid modifying workspace installations",
+                                        path.display()
+                                    ));
+                                }
+                                continue;
+                            }
+                        }
+                        let yarn = match super::output(&root.join(directory), "yarn", ["--version"])
+                        {
+                            Ok(version) => version,
+                            Err(_) if has_updater => continue,
+                            Err(error) => return Err(error),
+                        };
+                        if !yarn.trim().starts_with("1.") {
+                            if !has_updater {
+                                return Err(format!(
+                                    "{}: Yarn Classic is required; use --update-command for other Yarn versions",
+                                    path.display()
+                                ));
+                            }
+                            continue;
+                        }
+                        yarn_locks.push(directory.to_path_buf());
+                    }
+                    "uv.lock" => {
+                        uv_locks.push(path.parent().unwrap_or(Path::new("")).to_path_buf())
+                    }
+                    "poetry.lock"
+                    | "Pipfile.lock"
+                    | "pdm.lock"
+                    | "bun.lock"
+                    | "bun.lockb"
+                    | "npm-shrinkwrap.json"
+                        if !has_updater =>
+                    {
+                        return Err(format!(
+                            "unsupported lockfile {}; provide --update-command to update it",
+                            path.display()
+                        ));
+                    }
+                    _ => {}
+                }
+            }
         }
         if !npm_locks.is_empty() {
             super::output(root, "npm", ["--version"])?;

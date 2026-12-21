@@ -134,13 +134,17 @@ Conflicting, invalid, prerelease, or build-metadata manifest versions are still
 rejected, as are dynamic or missing Python versions alongside static versions
 that cannot be checked against them. Project-specific versions managed only by
 an updater cannot be checked against other manifests or history.
+Projects without versioned manifests can release from Git history without adding
+a version field; the resulting release is identified by its Git tag.
 
 Cargo versions and internal Cargo dependencies are updated with `cargo
 set-version --workspace`. Node `version` fields and Python `[project]` or
 `[tool.poetry]` version fields are updated directly. Existing
 `package-lock.json`, `pnpm-lock.yaml`, Yarn Classic `yarn.lock`, and `uv.lock`
-files are regenerated with npm, pnpm, Yarn 1, and uv respectively; those tools
-must be installed. Yarn Classic installs dependencies into a temporary modules
+files are regenerated when version updates or an updater may affect them, using
+npm, pnpm, Yarn 1, and uv respectively; those tools must then be installed.
+When there are no version updates and no updater, lockfiles are left untouched.
+Yarn Classic installs dependencies into a temporary modules
 directory with lifecycle scripts disabled; its cache and any other configured
 Yarn artifacts may still be updated. Yarn Classic workspaces require an updater
 because Yarn may modify workspace `node_modules` even with a temporary modules
@@ -159,11 +163,13 @@ The updater runs from the repository root, receives the version as its sole
 argument, and runs after the built-in version updates but before lockfile
 regeneration. It is responsible for respecting any exclusions and for updating
 unsupported lockfiles and dynamic Python versions. Without an updater, such
-lockfiles and dynamic Python versions cause an error before release start.
+lockfiles requiring regeneration and dynamic Python versions cause an error
+before release start.
 
-After preflight, the command starts a Git Flow release, commits all resulting
+After preflight, the command starts a Git Flow release, commits any resulting
 changes as `build: bump version to VERSION`, and finishes the release with tag
-message `Release VERSION`. Finishing merges branches, creates a tag, and may
+message `Release VERSION`. If nothing changed, it skips the empty commit and
+finishes the release directly. Finishing merges branches, creates a tag, and may
 delete the local release branch; the helper disables fetching, pushing, and
 remote release-branch deletion. If a step
 fails after starting, it leaves the release and any changes in place for

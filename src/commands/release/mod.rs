@@ -131,12 +131,20 @@ pub fn run(
             command(root, root.join(path), [OsStr::new(version)])?;
         }
         plan.update_locks(root)?;
-        command(root, "git", ["add", "--all"])?;
-        command(
+        if !output(
             root,
             "git",
-            ["commit", "-m", &format!("build: bump version to {version}")],
-        )?;
+            ["status", "--porcelain", "--untracked-files=all"],
+        )?
+        .is_empty()
+        {
+            command(root, "git", ["add", "--all"])?;
+            command(
+                root,
+                "git",
+                ["commit", "-m", &format!("build: bump version to {version}")],
+            )?;
+        }
         command(
             root,
             "git",
